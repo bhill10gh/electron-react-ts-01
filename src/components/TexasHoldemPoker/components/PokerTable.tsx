@@ -9,6 +9,7 @@ type Props = {
   pot: number;
   revealCards?: boolean;
   yourBestHand?: HandDescription | null;
+  showdownHands?: Record<string, HandDescription>;
   winnerHands?: Record<string, HandDescription>;
 };
 
@@ -18,19 +19,23 @@ export default function PokerTable({
   pot,
   revealCards = false,
   yourBestHand = null,
+  showdownHands = {},
   winnerHands = {},
 }: Props) {
   function seatHandProps(player: Player) {
-    const winningHand = revealCards ? winnerHands[player.name] : undefined;
-
-    if (winningHand) {
-      return {
-        bestHand: winningHand,
-        bestHandLabel: "Winning hand",
-      };
+    if (revealCards && !player.folded) {
+      const hand = showdownHands[player.name];
+      if (hand) {
+        return {
+          bestHand: hand,
+          bestHandLabel: winnerHands[player.name]
+            ? "Winning hand"
+            : "Best hand",
+        };
+      }
     }
 
-    if (player.isHuman && yourBestHand) {
+    if (!revealCards && player.isHuman && yourBestHand) {
       return {
         bestHand: yourBestHand,
         bestHandLabel: "Your best hand",

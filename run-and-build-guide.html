@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SMART Desktop — Run &amp; Rebuild Guide</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --text: #e7ecf3;
+      --muted: #9aa8bc;
+      --accent: #3d9cf0;
+      --ok: #34d399;
+      --warn: #f59e0b;
+      --border: #2d3a4f;
+      --code-bg: #0d1117;
+      --radius: 10px;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0 1.25rem 3rem; max-width: 900px; margin-inline: auto; }
+    header {
+      padding: 2.5rem 0 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2rem;
+    }
+    header h1 { margin: 0 0 0.5rem; font-size: 1.75rem; font-weight: 600; }
+    header p { margin: 0; color: var(--muted); }
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+    }
+    nav.toc h2 { margin: 0 0 0.75rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    nav.toc ul { margin: 0; padding-left: 1.25rem; }
+    nav.toc a { color: var(--accent); text-decoration: none; }
+    nav.toc a:hover { text-decoration: underline; }
+    section { margin-bottom: 2.5rem; }
+    h2 { font-size: 1.35rem; margin: 0 0 1rem; padding-bottom: 0.35rem; border-bottom: 2px solid var(--border); }
+    h3 { font-size: 1.05rem; margin: 1.25rem 0 0.65rem; }
+    p, li { color: var(--text); }
+    .muted { color: var(--muted); font-size: 0.95rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.35rem;
+      margin: 1rem 0;
+    }
+    .card-warn { border-color: rgba(245, 158, 11, 0.45); }
+    .card-ok { border-color: rgba(52, 211, 153, 0.35); }
+    pre, code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88rem;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.15rem;
+      overflow-x: auto;
+      margin: 0.75rem 0;
+    }
+    code { background: var(--code-bg); padding: 0.12em 0.35em; border-radius: 4px; }
+    pre code { background: none; padding: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin: 0.75rem 0;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .diagram {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: ui-monospace, monospace;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--muted);
+    }
+    footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>SMART Desktop — Run &amp; Rebuild</h1>
+  <p>
+    Project: <code>electron-react-ts-01</code> · Electron Forge + Vite + React ·
+    bundled .NET API (<code>api-service.exe</code>)
+  </p>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <ul>
+    <li><a href="#prerequisites">Prerequisites</a></li>
+    <li><a href="#first-time">First-time setup</a></li>
+    <li><a href="#run-dev">Running the app (development)</a></li>
+    <li><a href="#npm-scripts">npm scripts reference</a></li>
+    <li><a href="#rebuild-exe">Rebuilding the Windows .exe</a></li>
+    <li><a href="#forge-installer">Optional: Squirrel installer (Forge)</a></li>
+    <li><a href="#troubleshooting">Troubleshooting</a></li>
+  </ul>
+</nav>
+
+<section id="prerequisites">
+  <h2>Prerequisites</h2>
+  <table>
+    <thead>
+      <tr><th>Tool</th><th>Why</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Node.js</strong> (16.4+; recent LTS recommended)</td>
+        <td>Electron, Vite, npm scripts</td>
+      </tr>
+      <tr>
+        <td><strong>npm</strong></td>
+        <td>Install dependencies and run scripts</td>
+      </tr>
+      <tr>
+        <td><strong>.NET SDK</strong></td>
+        <td><code>dotnet publish</code> for the backend API (required for <code>build:api</code> and packaged runs)</td>
+      </tr>
+      <tr>
+        <td><strong>Windows</strong></td>
+        <td>Current build targets <code>win-x64</code> portable / installers</td>
+      </tr>
+    </tbody>
+  </table>
+  <pre><code>node -v
+npm -v
+dotnet --version</code></pre>
+</section>
+
+<section id="first-time">
+  <h2>First-time setup</h2>
+  <p>From PowerShell or Command Prompt:</p>
+  <pre><code>cd "C:\Barry Hill\Code\electron-react-ts-01"
+npm install</code></pre>
+  <p>Publish the API once so dev and packaged paths resolve to <code>backend\api-service\publish\api-service.exe</code>:</p>
+  <pre><code>npm run build:api</code></pre>
+</section>
+
+<section id="run-dev">
+  <h2>Running the app (development)</h2>
+
+  <div class="card card-ok">
+    <strong>Recommended:</strong> build API, then start Electron Forge with Vite hot reload.
+  </div>
+
+  <pre><code>cd "C:\Barry Hill\Code\electron-react-ts-01"
+npm run dev</code></pre>
+
+  <p><code>npm run dev</code> runs <code>build:api</code> then <code>electron-forge start</code> (same as <code>npm start</code> after the API is built).</p>
+
+  <p>Equivalent two-step:</p>
+  <pre><code>npm run build:api
+npm start</code></pre>
+
+  <div class="card card-warn">
+    <p><strong>When to fully restart the app</strong> (quit Electron and run again — renderer HMR is not enough):</p>
+    <ul>
+      <li>Changes to <code>src/main.ts</code>, <code>src/preload.ts</code>, or files under <code>src/ipc/</code></li>
+      <li>New or changed IPC handlers exposed to the renderer</li>
+      <li>After rebuilding <code>api-service.exe</code></li>
+    </ul>
+    <p class="muted">React UI changes in <code>src/</code> usually hot-reload in the open window.</p>
+  </div>
+
+  <h3>What starts when you run</h3>
+  <div class="diagram">npm run dev
+    │
+    ├─► dotnet publish → backend/api-service/publish/api-service.exe
+    │
+    └─► electron-forge start
+            ├─► Main: src/main.ts (Vite → .vite/build/main.js)
+            ├─► Spawns api-service.exe @ http://127.0.0.1:5189
+            └─► Renderer: Vite dev server (React + React Router)</div>
+</section>
+
+<section id="npm-scripts">
+  <h2>npm scripts reference</h2>
+  <table>
+    <thead>
+      <tr><th>Script</th><th>Command</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>npm start</code></td><td><code>electron-forge start</code></td><td>Dev mode (Forge + Vite)</td></tr>
+      <tr><td><code>npm run dev</code></td><td><code>build:api</code> + <code>start</code></td><td>Dev with fresh API publish</td></tr>
+      <tr><td><code>npm run build:api</code></td><td><code>dotnet publish …</code></td><td>Self-contained API to <code>backend/api-service/publish</code></td></tr>
+      <tr><td><code>npm run build:react</code></td><td><code>vite build</code></td><td>Production React bundle</td></tr>
+      <tr><td><code>npm run build:desktop</code></td><td>API + React + <code>electron-builder --win</code></td><td><strong>Portable Windows .exe</strong></td></tr>
+      <tr><td><code>npm run package</code></td><td><code>electron-forge package</code></td><td>Unpacked app under <code>out/</code></td></tr>
+      <tr><td><code>npm run make</code></td><td><code>electron-forge make</code></td><td>Windows Squirrel installer</td></tr>
+      <tr><td><code>npm run typecheck</code></td><td><code>tsc -b</code></td><td>TypeScript project check</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="rebuild-exe">
+  <h2>Rebuilding the Windows .exe</h2>
+
+  <p>
+    Production desktop builds use <strong>electron-builder</strong> with a
+    <strong>portable</strong> target. The packaged app name is
+    <strong>SMART Desktop</strong> (<code>package.json</code> → <code>build.productName</code>).
+    The .NET API folder is copied into the installer as
+    <code>resources/backend</code> (<code>extraResources</code>).
+  </p>
+
+  <h3>One command (full rebuild)</h3>
+  <pre><code>cd "C:\Barry Hill\Code\electron-react-ts-01"
+npm install
+npm run build:desktop</code></pre>
+
+  <p>This runs in order:</p>
+  <ol>
+    <li><strong>build:api</strong> — <code>api-service.exe</code> + dependencies → <code>backend\api-service\publish\</code></li>
+    <li><strong>build:react</strong> — Vite production build</li>
+    <li><strong>electron-builder --win</strong> — portable executable</li>
+  </ol>
+
+  <h3>Where to find the output</h3>
+  <p>Look in the project <strong><code>dist\</code></strong> folder after a successful build, for example:</p>
+  <pre><code>dist\SMART Desktop 1.0.0.exe</code></pre>
+  <p class="muted">Exact filename follows <code>productName</code> and <code>version</code> in <code>package.json</code>.</p>
+
+  <h3>When to rebuild</h3>
+  <ul>
+    <li>Any change you want end users to see in a standalone app</li>
+    <li>Main/preload/IPC or backend API changes</li>
+    <li>Before distributing a copy that does not require <code>npm start</code></li>
+  </ul>
+
+  <div class="card">
+    <p>If <code>electron-builder</code> is not found:</p>
+    <pre><code>npm install
+npx electron-builder --win</code></pre>
+    <p class="muted">Run <code>npm run build:api</code> and <code>npm run build:react</code> first, or use <code>npm run build:desktop</code>.</p>
+  </div>
+</section>
+
+<section id="forge-installer">
+  <h2>Optional: Squirrel installer (Electron Forge)</h2>
+  <p>
+    Day-to-day development uses <strong>Electron Forge</strong>, not electron-builder.
+    To produce a classic <strong>Setup.exe</strong> installer instead of the portable exe:
+  </p>
+  <pre><code>cd "C:\Barry Hill\Code\electron-react-ts-01"
+npm install
+npm run make</code></pre>
+  <p>Artifacts typically appear under:</p>
+  <pre><code>out\make\squirrel.windows\...</code></pre>
+  <p class="muted">
+    <code>npm run package</code> only creates an unpacked app under <code>out\</code> (no installer).
+    Forge packaging uses <code>.vite/build</code> as the Electron main entry (<code>package.json</code> → <code>main</code>).
+  </p>
+</section>
+
+<section id="troubleshooting">
+  <h2>Troubleshooting</h2>
+  <table>
+    <thead>
+      <tr><th>Problem</th><th>What to do</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>API executable not found</code></td>
+        <td>Run <code>npm run build:api</code>. Confirm <code>backend\api-service\publish\api-service.exe</code> exists.</td>
+      </tr>
+      <tr>
+        <td>Menu / IPC features broken after code change</td>
+        <td>Quit Electron completely and run <code>npm run dev</code> again (do not rely only on HMR).</td>
+      </tr>
+      <tr>
+        <td><code>dotnet</code> not recognized</td>
+        <td>Install the .NET SDK and reopen the terminal.</td>
+      </tr>
+      <tr>
+        <td>Portable exe runs but API fails</td>
+        <td>Rebuild with <code>npm run build:desktop</code> so <code>extraResources</code> includes a fresh <code>publish</code> folder.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Key paths</h3>
+  <pre><code>Project root     C:\Barry Hill\Code\electron-react-ts-01
+Main process     src\main.ts  →  .vite\build\main.js (dev/package)
+API (dev)        backend\api-service\publish\api-service.exe
+API (packaged)   resources\backend\api-service.exe
+Portable exe     dist\SMART Desktop &lt;version&gt;.exe</code></pre>
+</section>
+
+<footer>
+  <p>SMART Desktop · <code>appId</code> <code>com.smart.desktop</code> · API base URL <code>http://127.0.0.1:5189</code></p>
+</footer>
+
+</body>
+</html>

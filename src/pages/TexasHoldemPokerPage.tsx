@@ -20,6 +20,8 @@ import type {
   GameStage,
   PokerAction,
 } from "../components/TexasHoldemPoker/models/pokerTypes";
+import HandRanks from "../components/TexasHoldemPoker/components/HandRanks";
+import Modal from "../components/Modal";
 
 const initialPlayers: Player[] = [
   {
@@ -89,6 +91,8 @@ export default function TexasHoldemPokerPage() {
 
   const [gameStarted, setGameStarted] = useState(false);
 
+  const [handRanksModalOpen, setHandRanksModalOpen] = useState(false);
+
   const humanPlayer = players[0];
 
   const yourBestHand = useMemo(() => {
@@ -96,12 +100,7 @@ export default function TexasHoldemPokerPage() {
       return null;
     }
     return describeBestHand(humanPlayer.cards, communityCards);
-  }, [
-    gameStarted,
-    humanPlayer.folded,
-    humanPlayer.cards,
-    communityCards,
-  ]);
+  }, [gameStarted, humanPlayer.folded, humanPlayer.cards, communityCards]);
 
   // --------------------------------
   // Start a new hand
@@ -278,6 +277,38 @@ export default function TexasHoldemPokerPage() {
     return map;
   }, [winnerHands]);
 
+  const winnerNameSet = useMemo(
+    () => new Set(winnerHands.map((w) => w.name)),
+    [winnerHands],
+  );
+
+  const unfoldedHandRanks = useMemo(() => {
+    if (stage !== "showdown" || !gameStarted) {
+      return [];
+    }
+
+    return players
+      .filter((player) => !player.folded)
+      .map((player) => ({
+        name: player.name,
+        isWinner: winnerNameSet.has(player.name),
+        hand:
+          communityCards.length > 0
+            ? describeBestHand(player.cards, communityCards)
+            : null,
+      }));
+  }, [stage, gameStarted, players, communityCards, winnerNameSet]);
+
+  const showdownHandsByPlayer = useMemo(() => {
+    const map: Record<string, { name: string; descr: string }> = {};
+    for (const entry of unfoldedHandRanks) {
+      if (entry.hand) {
+        map[entry.name] = entry.hand;
+      }
+    }
+    return map;
+  }, [unfoldedHandRanks]);
+
   // --------------------------------
   // Render
   // --------------------------------
@@ -332,6 +363,7 @@ export default function TexasHoldemPokerPage() {
           pot={pot}
           revealCards={stage === "showdown"}
           yourBestHand={yourBestHand}
+          showdownHands={showdownHandsByPlayer}
           winnerHands={winnerHandsByPlayer}
         />
 
@@ -353,34 +385,53 @@ export default function TexasHoldemPokerPage() {
                   : "Hand finished"}
               </div>
 
-              {winnerHands.length > 0 && (
-                <div className="mx-auto mb-6 flex max-w-lg flex-col gap-3">
-                  {winnerHands.map((winner) => (
-                    <div
-                      key={winner.name}
-                      className="rounded-lg border border-yellow-400/40
-                        bg-black/30 px-4 py-3 text-left"
-                    >
-                      <div className="text-sm font-bold text-yellow-300">
-                        {winner.name}
-                      </div>
-                      {winner.hand ? (
-                        <>
-                          <div className="mt-1 text-lg font-bold text-cyan-100">
-                            {winner.hand.name}
-                          </div>
-                          <div className="text-sm text-cyan-200/90">
-                            {winner.hand.descr}
-                          </div>
-                        </>
-                      ) : (
-                        <div className="mt-1 text-sm text-gray-400">
-                          Won — all other players folded.
+              {unfoldedHandRanks.length > 0 && (
+                <>
+                  <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-400">
+                    Hand ranks (did not fold)
+                  </p>
+                  <div className="mx-auto mb-6 grid max-w-2xl gap-3 sm:grid-cols-2">
+                    {unfoldedHandRanks.map((entry) => (
+                      <div
+                        key={entry.name}
+                        className={`rounded-lg border px-4 py-3 text-left ${
+                          entry.isWinner
+                            ? "border-yellow-400/60 bg-yellow-950/30"
+                            : "border-gray-600 bg-black/30"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-yellow-300">
+                            {entry.name}
+                          </span>
+                          {entry.isWinner && (
+                            <span
+                              className="rounded px-2 py-0.5 text-xs font-bold
+                              uppercase tracking-wide text-black bg-yellow-400"
+                            >
+                              Winner
+                            </span>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
+
+                        {entry.hand ? (
+                          <>
+                            <div className="mt-1 text-lg font-bold text-cyan-100">
+                              {entry.hand.name}
+                            </div>
+                            <div className="text-sm text-cyan-200/90">
+                              {entry.hand.descr}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="mt-1 text-sm text-gray-400">
+                            No board — won after others folded.
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
 
               <button
@@ -402,6 +453,13 @@ export default function TexasHoldemPokerPage() {
                   px-8 py-3 rounded-lg font-bold"
               >
                 Start Game
+              </button>
+              <button
+                onClick={() => setHandRanksModalOpen(true)}
+                className="bg-blue-600 hover:bg-blue-700
+                  px-8 py-3 rounded-lg font-bold"
+              >
+                Rules
               </button>
             </div>
           )}
@@ -432,6 +490,15 @@ export default function TexasHoldemPokerPage() {
               </div>
             ))}
           </div>
+        </div>
+        <div className="mt-10">
+          <Modal
+            title="Poker Hand Ranks"
+            isOpen={handRanksModalOpen}
+            onClose={() => setHandRanksModalOpen(false)}
+          >
+            <HandRanks />
+          </Modal>
         </div>
       </div>
     </div>
