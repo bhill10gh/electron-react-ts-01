@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 import FromToList from "../components/FromToList";
 import CollapsiblePanel from "../components/CollapsiblePanel";
 import DynamicGrid from "../components/DynamicGrid";
@@ -38,7 +38,10 @@ const employees: Employee[] = [
 ];
 
 function EmployeeAssignment() {
-  const [assigned, setAssigned] = useState<Employee[]>([]);
+  const [assigned, setAssigned] = usePersistedPageState<Employee[]>(
+    "employee-assignment.assigned",
+    [],
+  );
 
   const handleChange = (from: Employee[], to: Employee[]) => {
     setAssigned(to);

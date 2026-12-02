@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { usePersistedPageState } from "../../store/usePersistedPageState";
 
 type Enemy = {
   x: number;
@@ -57,9 +58,12 @@ export default function SpyHunterGame() {
   const gameRef = useRef<GameState>(initialGame());
   const keysRef = useRef(new Set<string>());
 
-  const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(3);
-  const [gameOver, setGameOver] = useState(false);
+  const [score, setScore] = usePersistedPageState("spy-hunter.score", 0);
+  const [lives, setLives] = usePersistedPageState("spy-hunter.lives", 3);
+  const [gameOver, setGameOver] = usePersistedPageState(
+    "spy-hunter.gameOver",
+    false,
+  );
 
   const restart = () => {
     gameRef.current = initialGame();

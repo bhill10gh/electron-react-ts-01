@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 import DynamicGrid from "../components/DynamicGrid";
 import { toSongSearchRows, type Mp3SongWithArtists } from "../types/mp3Types";
 
@@ -8,11 +8,22 @@ interface FindSongProps {
   title?: string;
 }
 export default function FindSong({ title }: FindSongProps) {
-  const [search, setSearch] = useState("");
-  const [rows, setRows] = useState<ReturnType<typeof toSongSearchRows>>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
+  const [search, setSearch] = usePersistedPageState("find-song.search", "");
+  const [rows, setRows] = usePersistedPageState<
+    ReturnType<typeof toSongSearchRows>
+  >("find-song.rows", []);
+  const [error, setError] = usePersistedPageState<string | null>(
+    "find-song.error",
+    null,
+  );
+  const [loading, setLoading] = usePersistedPageState(
+    "find-song.loading",
+    false,
+  );
+  const [searched, setSearched] = usePersistedPageState(
+    "find-song.searched",
+    false,
+  );
 
   const runSearch = async () => {
     const term = search.trim();

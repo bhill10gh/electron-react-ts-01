@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { label: "Blackjack", path: "/blackjack" },
   { label: "Baccarat", path: "/baccarat" },
   { label: "Spy Hunter", path: "/spy-hunter" },
+  { label: "Mahjong", path: "/mahjong" },
 ] as const;
 
 export function MenuWithScrollingContent() {

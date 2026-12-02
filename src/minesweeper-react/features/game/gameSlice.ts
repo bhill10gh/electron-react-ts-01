@@ -1,5 +1,4 @@
 import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { RootState } from "../../app/store";
 
 export type TileState = 'HIDDEN' | 'FLAGGED' | 'QUESTION' | 'REVEALED';
 
@@ -106,9 +105,12 @@ export const slice = createSlice({
     }
 });
 
-export const selectGrid = (state: RootState) => state.game.grid;
+type MinesweeperRootState = { minesweeper: GameState };
 
-export const selectTile = (state: RootState, coords: Coordinates) => state.game.grid[coords.y][coords.x];
+export const selectGrid = (state: MinesweeperRootState) => state.minesweeper.grid;
+
+export const selectTile = (state: MinesweeperRootState, coords: Coordinates) =>
+  state.minesweeper.grid[coords.y][coords.x];
 
 const calculateMineCount = (grid: Tile[][], coords: Coordinates) => {
     const {x, y} = coords;
@@ -132,8 +134,8 @@ const calculateMineCount = (grid: Tile[][], coords: Coordinates) => {
 export const makeSelectTileMineCount = () => {
     return createSelector(
         [
-            (state: RootState) => state.game.grid,
-            (state: RootState, coords: Coordinates) => coords
+            (state: MinesweeperRootState) => state.minesweeper.grid,
+            (state: MinesweeperRootState, coords: Coordinates) => coords
         ],
         calculateMineCount
     );
@@ -141,14 +143,14 @@ export const makeSelectTileMineCount = () => {
 
 export const selectFlagCount = createSelector(
     [
-        (state: RootState) => state.game.grid
+        (state: MinesweeperRootState) => state.minesweeper.grid
     ],
     (grid) => grid.flat().filter(x => x.state === 'FLAGGED').length
 )
 
 export const selectUnflaggedMineCount = createSelector(
     [
-        (state: RootState) => state.game.grid
+        (state: MinesweeperRootState) => state.minesweeper.grid
     ],
     (grid) => grid.flat().filter(x => x.state !== 'FLAGGED' && x.isMine).length
 )
@@ -157,14 +159,14 @@ const revealedCount = (grid: Tile[][]) => grid.flat().filter(x => x.state === 'R
 
 export const selectRevealedCount = createSelector(
     [
-        (state: RootState) => state.game.grid
+        (state: MinesweeperRootState) => state.minesweeper.grid
     ],
     revealedCount
 )
 
 export const selectBombRevealed = createSelector(
     [
-        (state: RootState) => state.game.grid
+        (state: MinesweeperRootState) => state.minesweeper.grid
     ],
     (grid) => grid.flat().filter(x => x.isMine && x.state === 'REVEALED').length > 0
 );

@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 import Modal from "../components/Modal";
 
 export default function Home() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [modalType, setModalType] = useState<"user" | "product">("user");
+  const [isOpen, setIsOpen] = usePersistedPageState("home.isOpen", false);
+  const [modalType, setModalType] = usePersistedPageState<"user" | "product">(
+    "home.modalType",
+    "user",
+  );
 
   const openModal = (type: "user" | "product") => {
     setModalType(type);

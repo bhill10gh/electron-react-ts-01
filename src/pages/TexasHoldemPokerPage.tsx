@@ -1,6 +1,7 @@
 //TexasHoldemPokerPage
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 
 import {
   createDeck,
@@ -75,23 +76,44 @@ const stageNames: Record<GameStage, string> = {
 };
 
 export default function TexasHoldemPokerPage() {
-  const [players, setPlayers] = useState<Player[]>(initialPlayers);
+  const [players, setPlayers] = usePersistedPageState<Player[]>(
+    "texas-holdem.players",
+    initialPlayers,
+  );
 
-  const [deck, setDeck] = useState<Card[]>([]);
+  const [deck, setDeck] = usePersistedPageState<Card[]>("texas-holdem.deck", []);
 
-  const [communityCards, setCommunityCards] = useState<Card[]>([]);
+  const [communityCards, setCommunityCards] = usePersistedPageState<Card[]>(
+    "texas-holdem.communityCards",
+    [],
+  );
 
-  const [pot, setPot] = useState(0);
+  const [pot, setPot] = usePersistedPageState("texas-holdem.pot", 0);
 
-  const [stage, setStage] = useState<GameStage>("showdown");
+  const [stage, setStage] = usePersistedPageState<GameStage>(
+    "texas-holdem.stage",
+    "showdown",
+  );
 
-  const [message, setMessage] = useState("Start a new game!");
+  const [message, setMessage] = usePersistedPageState(
+    "texas-holdem.message",
+    "Start a new game!",
+  );
 
-  const [winnerHands, setWinnerHands] = useState<WinnerInfo[]>([]);
+  const [winnerHands, setWinnerHands] = usePersistedPageState<WinnerInfo[]>(
+    "texas-holdem.winnerHands",
+    [],
+  );
 
-  const [gameStarted, setGameStarted] = useState(false);
+  const [gameStarted, setGameStarted] = usePersistedPageState(
+    "texas-holdem.gameStarted",
+    false,
+  );
 
-  const [handRanksModalOpen, setHandRanksModalOpen] = useState(false);
+  const [handRanksModalOpen, setHandRanksModalOpen] = usePersistedPageState(
+    "texas-holdem.handRanksModalOpen",
+    false,
+  );
 
   const humanPlayer = players[0];
 

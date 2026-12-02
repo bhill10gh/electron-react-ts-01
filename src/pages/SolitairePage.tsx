@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 
 import type {
   Card,
@@ -9,9 +9,17 @@ import type {
 
 import {
   newGame,
+  cloneGameState,
   canMoveToTableau,
   canMoveToFoundation,
+  isValidTableauStack,
 } from "../components/solitaire/utils/solitaireUtils";
+
+type SolitaireUndoEntry = {
+  game: GameState;
+  moves: number;
+  won: boolean;
+};
 
 import GameHeader from "../components/solitaire/components/GameHeader";
 import GameInfo from "../components/solitaire/components/GameInfo";
@@ -24,20 +32,56 @@ import GameInstructions from "../components/solitaire/components/GameInstruction
 import WinDialog from "../components/solitaire/components/WinDialog";
 
 export default function SolitairePage() {
-  const [game, setGame] = useState<GameState>(() => newGame());
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const [moves, setMoves] = useState(0);
-  const [won, setWon] = useState(false);
+  const [game, setGame] = usePersistedPageState<GameState>(
+    "solitaire.game",
+    () => newGame(),
+  );
+  const [selection, setSelection] = usePersistedPageState<Selection | null>(
+    "solitaire.selection",
+    null,
+  );
+  const [moves, setMoves] = usePersistedPageState("solitaire.moves", 0);
+  const [won, setWon] = usePersistedPageState("solitaire.won", false);
+  const [undoStack, setUndoStack] = usePersistedPageState<SolitaireUndoEntry[]>(
+    "solitaire.undoStack",
+    [],
+  );
+
+  function pushUndo() {
+    setUndoStack((stack) => [
+      ...stack,
+      {
+        game: cloneGameState(game),
+        moves,
+        won,
+      },
+    ]);
+  }
+
+  function undo() {
+    if (undoStack.length === 0) {
+      return;
+    }
+
+    const previous = undoStack[undoStack.length - 1];
+    setGame(previous.game);
+    setMoves(previous.moves);
+    setWon(previous.won);
+    setSelection(null);
+    setUndoStack(undoStack.slice(0, -1));
+  }
 
   function startNewGame() {
     setGame(newGame());
     setSelection(null);
     setMoves(0);
     setWon(false);
+    setUndoStack([]);
   }
 
   function drawCard() {
     setSelection(null);
+    pushUndo();
 
     setGame((previous) => {
       const next: GameState = {
@@ -126,7 +170,40 @@ export default function SolitairePage() {
     return cards;
   }
 
+  function canSelectFromPile(
+    pile: PileType,
+    pileIndex: number,
+    cardIndex: number,
+  ): boolean {
+    if (pile === "waste") {
+      return cardIndex === game.waste.length - 1;
+    }
+
+    if (pile === "tableau") {
+      return isValidTableauStack(game.tableau[pileIndex], cardIndex);
+    }
+
+    return false;
+  }
+
+  function isTopOfPile(selected: Selection): boolean {
+    if (selected.pile === "waste") {
+      return selected.cardIndex === game.waste.length - 1;
+    }
+
+    if (selected.pile === "tableau") {
+      const column = game.tableau[selected.pileIndex];
+      return selected.cardIndex === column.length - 1;
+    }
+
+    return false;
+  }
+
   function selectCard(pile: PileType, pileIndex: number, cardIndex: number) {
+    if (!canSelectFromPile(pile, pileIndex, cardIndex)) {
+      return;
+    }
+
     const selected: Selection = {
       pile,
       pileIndex,
@@ -164,6 +241,11 @@ export default function SolitairePage() {
   function moveCards(destination: Selection) {
     if (!selection) return;
 
+    if (!canSelectFromPile(selection.pile, selection.pileIndex, selection.cardIndex)) {
+      setSelection(null);
+      return;
+    }
+
     const selectedCards = getSelectedCards(game, selection);
 
     if (selectedCards.length === 0) {
@@ -188,7 +270,8 @@ export default function SolitairePage() {
     if (
       destination.pile === "foundation" &&
       selectedCards.length === 1 &&
-      (selection.pile === "waste" || selection.pile === "tableau")
+      (selection.pile === "waste" || selection.pile === "tableau") &&
+      isTopOfPile(selection)
     ) {
       valid = canMoveToFoundation(
         selectedCards[0],
@@ -200,6 +283,8 @@ export default function SolitairePage() {
       setSelection(destination);
       return;
     }
+
+    pushUndo();
 
     const next: GameState = {
       stock: [...game.stock],
@@ -235,7 +320,11 @@ export default function SolitairePage() {
   return (
     <div className="min-h-screen bg-emerald-800 text-white p-4 sm:p-8">
       <div className="max-w-6xl mx-auto">
-        <GameHeader onNewGame={startNewGame} />
+        <GameHeader
+          onNewGame={startNewGame}
+          onUndo={undo}
+          canUndo={undoStack.length > 0}
+        />
 
         <GameInfo moves={moves} completed={completed} />
 

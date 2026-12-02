@@ -1,6 +1,4 @@
-import { Provider } from "react-redux";
 import { Route, Routes } from "react-router-dom";
-import { store } from "./app/store";
 import AboutPage from "./AboutPage";
 import MinesweeperWithSettings from "./features/game/MinesweeperWithSettings";
 import MinesweeperDesktop from "./MinesweeperDesktop";
@@ -9,7 +7,6 @@ import styles from "./minesweeperReactPage.module.css";
 
 export default function MinesweeperReactPage() {
   return (
-    <Provider store={store}>
       <div className={styles.scope}>
         <Routes>
           <Route path="/" element={<MinesweeperDesktop />}>
@@ -32,6 +29,5 @@ export default function MinesweeperReactPage() {
           </Route>
         </Routes>
       </div>
-    </Provider>
   );
 }

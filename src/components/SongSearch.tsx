@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 import DynamicGrid from "./DynamicGrid";
 import {
   toSongSearchRows,
@@ -12,13 +12,30 @@ interface SongSearchProps {
 }
 
 export default function SongSearch({ title = "" }: SongSearchProps) {
-  const [artistName, setArtistName] = useState("");
-  const [songTitle, setSongTitle] = useState("");
-  const [genre, setGenre] = useState("");
-  const [rows, setRows] = useState<ReturnType<typeof toSongSearchRows>>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
+  const [artistName, setArtistName] = usePersistedPageState(
+    "find-song.filters.artistName",
+    "",
+  );
+  const [songTitle, setSongTitle] = usePersistedPageState(
+    "find-song.filters.songTitle",
+    "",
+  );
+  const [genre, setGenre] = usePersistedPageState("find-song.filters.genre", "");
+  const [rows, setRows] = usePersistedPageState<
+    ReturnType<typeof toSongSearchRows>
+  >("find-song.filters.rows", []);
+  const [error, setError] = usePersistedPageState<string | null>(
+    "find-song.filters.error",
+    null,
+  );
+  const [loading, setLoading] = usePersistedPageState(
+    "find-song.filters.loading",
+    false,
+  );
+  const [searched, setSearched] = usePersistedPageState(
+    "find-song.filters.searched",
+    false,
+  );
 
   const hasAnyFilter = () =>
     [artistName, songTitle, genre].some((value) => value.trim().length > 0);

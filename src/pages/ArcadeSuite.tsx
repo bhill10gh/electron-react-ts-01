@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 import "../arcade/arcade.css";
 import Snake from "../games/Snake";
 import Tetris from "../games/Tetris";
@@ -17,7 +17,9 @@ const games = [
 ] as const;
 
 export default function ArcadeSuite() {
-  const [selected, setSelected] = useState<(typeof games)[number]["id"]>("snake");
+  const [selected, setSelected] = usePersistedPageState<
+    (typeof games)[number]["id"]
+  >("arcade-suite.selected", "snake");
   const active = games.find((game) => game.id === selected)!;
   const Game = active.component;
 

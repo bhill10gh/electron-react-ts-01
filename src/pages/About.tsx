@@ -1,10 +1,16 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 
 export default function About() {
-  const [input, setInput] = useState("Electron");
-  const [result, setResult] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [input, setInput] = usePersistedPageState("about.input", "Electron");
+  const [result, setResult] = usePersistedPageState<string | null>(
+    "about.result",
+    null,
+  );
+  const [error, setError] = usePersistedPageState<string | null>(
+    "about.error",
+    null,
+  );
+  const [loading, setLoading] = usePersistedPageState("about.loading", false);
 
   const callGetReturnString = async () => {
     setLoading(true);

@@ -20,8 +20,7 @@ export default function CardView({ card, selected = false, onClick }: Props) {
   if (!card.faceUp) {
     return (
       <div
-        onClick={onClick}
-        className="w-16 h-24 sm:w-20 sm:h-28 rounded-lg border-4 border-white bg-blue-800 shadow-md cursor-pointer"
+        className="w-16 h-24 sm:w-20 sm:h-28 rounded-lg border-4 border-white bg-blue-800 shadow-md cursor-default"
       >
         <div className="w-full h-full rounded border-2 border-blue-300 flex items-center justify-center text-blue-200 text-3xl">
           ✦

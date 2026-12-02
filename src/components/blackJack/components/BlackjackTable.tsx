@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../../../store/usePersistedPageState";
 
 import type { Card, GameStatus } from "../types/blackjack";
 
@@ -9,18 +9,33 @@ import DealerHand from "./DealerHand";
 import GameControls from "./GameControls";
 
 export default function BlackjackTable() {
-  const [deck, setDeck] = useState<Card[]>([]);
-  const [playerCards, setPlayerCards] = useState<Card[]>([]);
-  const [dealerCards, setDealerCards] = useState<Card[]>([]);
+  const [deck, setDeck] = usePersistedPageState<Card[]>("blackjack.deck", []);
+  const [playerCards, setPlayerCards] = usePersistedPageState<Card[]>(
+    "blackjack.playerCards",
+    [],
+  );
+  const [dealerCards, setDealerCards] = usePersistedPageState<Card[]>(
+    "blackjack.dealerCards",
+    [],
+  );
 
-  const [balance, setBalance] = useState(1000);
-  const [bet, setBet] = useState(10);
+  const [balance, setBalance] = usePersistedPageState("blackjack.balance", 1000);
+  const [bet, setBet] = usePersistedPageState("blackjack.bet", 10);
 
-  const [status, setStatus] = useState<GameStatus>("betting");
+  const [status, setStatus] = usePersistedPageState<GameStatus>(
+    "blackjack.status",
+    "betting",
+  );
 
-  const [message, setMessage] = useState("Place your bet and deal your cards!");
+  const [message, setMessage] = usePersistedPageState(
+    "blackjack.message",
+    "Place your bet and deal your cards!",
+  );
 
-  const [doubledDown, setDoubledDown] = useState(false);
+  const [doubledDown, setDoubledDown] = usePersistedPageState(
+    "blackjack.doubledDown",
+    false,
+  );
 
   const player = createHand(playerCards);
   const dealer = createHand(dealerCards);

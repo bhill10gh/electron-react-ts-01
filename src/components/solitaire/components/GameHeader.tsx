@@ -1,8 +1,10 @@
 interface Props {
   onNewGame: () => void;
+  onUndo: () => void;
+  canUndo: boolean;
 }
 
-export default function GameHeader({ onNewGame }: Props) {
+export default function GameHeader({ onNewGame, onUndo, canUndo }: Props) {
   return (
     <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
       <div>
@@ -12,12 +14,24 @@ export default function GameHeader({ onNewGame }: Props) {
         </p>
       </div>
 
-      <button
-        onClick={onNewGame}
-        className="bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-bold px-5 py-3 rounded-lg"
-      >
-        New Game
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={!canUndo}
+          className="bg-emerald-600 hover:bg-emerald-500 disabled:cursor-not-allowed
+            disabled:opacity-40 text-white font-bold px-5 py-3 rounded-lg"
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          onClick={onNewGame}
+          className="bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-bold px-5 py-3 rounded-lg"
+        >
+          New Game
+        </button>
+      </div>
     </div>
   );
 }

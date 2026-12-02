@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 import SpyHunterGame from "../components/spyHunter/SpyHunterGame";
 import Modal from "../components/Modal";
 import { TailwindButton } from "../components/TailwindButton";
@@ -12,7 +12,10 @@ const SPY_HUNTER_CONTROLS = [
 ] as const;
 
 export default function SpyHunter() {
-  const [controlsOpen, setControlsOpen] = useState(true);
+  const [controlsOpen, setControlsOpen] = usePersistedPageState(
+    "spy-hunter.controlsOpen",
+    true,
+  );
 
   return (
     <>

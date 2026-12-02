@@ -74,6 +74,15 @@ export function newGame(): GameState {
   };
 }
 
+export function cloneGameState(game: GameState): GameState {
+  return {
+    stock: game.stock.map((card) => ({ ...card })),
+    waste: game.waste.map((card) => ({ ...card })),
+    tableau: game.tableau.map((column) => column.map((card) => ({ ...card }))),
+    foundations: game.foundations.map((pile) => pile.map((card) => ({ ...card }))),
+  };
+}
+
 export function canMoveToTableau(cards: Card[], destination: Card[]): boolean {
   const first = cards[0];
 
@@ -90,6 +99,26 @@ export function canMoveToTableau(cards: Card[], destination: Card[]): boolean {
     isRed(top.suit) !== isRed(first.suit) &&
     top.rank === first.rank + 1
   );
+}
+
+/** Face-up cards from startIndex through the column top form a legal descending run. */
+export function isValidTableauStack(
+  column: Card[],
+  startIndex: number,
+): boolean {
+  const card = column[startIndex];
+  if (!card?.faceUp) return false;
+
+  for (let index = startIndex; index < column.length - 1; index++) {
+    const lower = column[index];
+    const upper = column[index + 1];
+
+    if (!upper.faceUp) return false;
+    if (isRed(lower.suit) === isRed(upper.suit)) return false;
+    if (lower.rank !== upper.rank + 1) return false;
+  }
+
+  return true;
 }
 
 export function canMoveToFoundation(card: Card, foundation: Card[]): boolean {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePersistedPageState } from "../store/usePersistedPageState";
 
 import BaccaratHand from "../components/baccarat/components/BaccaratHand";
 import BettingPanel from "../components/baccarat/components/BettingPanel";
@@ -15,24 +15,48 @@ import type {
 const STARTING_BALANCE = 1000;
 
 export default function Baccarat() {
-  const [balance, setBalance] = useState(STARTING_BALANCE);
+  const [balance, setBalance] = usePersistedPageState(
+    "baccarat.balance",
+    STARTING_BALANCE,
+  );
 
-  const [bet, setBet] = useState<BetType>("player");
+  const [bet, setBet] = usePersistedPageState<BetType>("baccarat.bet", "player");
 
-  const [amount, setAmount] = useState(25);
+  const [amount, setAmount] = usePersistedPageState("baccarat.amount", 25);
 
-  const [playerCards, setPlayerCards] = useState<Card[]>([]);
-  const [bankerCards, setBankerCards] = useState<Card[]>([]);
+  const [playerCards, setPlayerCards] = usePersistedPageState<Card[]>(
+    "baccarat.playerCards",
+    [],
+  );
+  const [bankerCards, setBankerCards] = usePersistedPageState<Card[]>(
+    "baccarat.bankerCards",
+    [],
+  );
 
-  const [playerScore, setPlayerScore] = useState(0);
-  const [bankerScore, setBankerScore] = useState(0);
+  const [playerScore, setPlayerScore] = usePersistedPageState(
+    "baccarat.playerScore",
+    0,
+  );
+  const [bankerScore, setBankerScore] = usePersistedPageState(
+    "baccarat.bankerScore",
+    0,
+  );
 
-  const [winner, setWinner] = useState<BetType | null>(null);
-  const [lastPayout, setLastPayout] = useState(0);
+  const [winner, setWinner] = usePersistedPageState<BetType | null>(
+    "baccarat.winner",
+    null,
+  );
+  const [lastPayout, setLastPayout] = usePersistedPageState(
+    "baccarat.lastPayout",
+    0,
+  );
 
-  const [history, setHistory] = useState<GameRound[]>([]);
+  const [history, setHistory] = usePersistedPageState<GameRound[]>(
+    "baccarat.history",
+    [],
+  );
 
-  const [stats, setStats] = useState({
+  const [stats, setStats] = usePersistedPageState("baccarat.stats", {
     player: 0,
     banker: 0,
     tie: 0,

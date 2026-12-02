@@ -1,4 +1,5 @@
 import type { Card, Selection } from "../types/solitaire";
+import { isValidTableauStack } from "../utils/solitaireUtils";
 import CardView from "./CardView";
 
 interface Props {
@@ -42,7 +43,11 @@ export default function TableauColumn({
                 selection.pileIndex === columnIndex &&
                 cardIndex >= selection.cardIndex
               }
-              onClick={() => onSelect(cardIndex)}
+              onClick={() => {
+                if (isValidTableauStack(cards, cardIndex)) {
+                  onSelect(cardIndex);
+                }
+              }}
             />
           </div>
         ))}
