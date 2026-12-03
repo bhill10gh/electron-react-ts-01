@@ -7,27 +7,27 @@ import styles from "./minesweeperReactPage.module.css";
 
 export default function MinesweeperReactPage() {
   return (
-      <div className={styles.scope}>
-        <Routes>
-          <Route path="/" element={<MinesweeperDesktop />}>
-            <Route
-              path="about"
-              element={
-                <Window title="About Me">
-                  <AboutPage />
-                </Window>
-              }
-            />
-            <Route
-              path="minesweeper"
-              element={
-                <Window title="Minesweeper">
-                  <MinesweeperWithSettings />
-                </Window>
-              }
-            />
-          </Route>
-        </Routes>
-      </div>
+    <div className={styles.scope}>
+      <Routes>
+        <Route path="/" element={<MinesweeperDesktop />}>
+          <Route
+            path="about"
+            element={
+              <Window title="About Me">
+                <AboutPage />
+              </Window>
+            }
+          />
+          <Route
+            path="minesweeper"
+            element={
+              <Window title="Minesweeper">
+                <MinesweeperWithSettings />
+              </Window>
+            }
+          />
+        </Route>
+      </Routes>
+    </div>
   );
 }
