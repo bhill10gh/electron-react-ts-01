@@ -64,7 +64,7 @@ export function isBlockedFromAbove(
   );
 }
 
-/** Tile on the left touches this tile's left edge (same layer, overlapping rows). */
+/** Immediate left neighbor on the same layer (shared vertical edge). */
 export function isBlockedOnLeft(
   tile: LayoutPosition,
   others: LayoutPosition[],
@@ -72,11 +72,11 @@ export function isBlockedOnLeft(
   return others.some((other) => {
     if (other.z !== tile.z) return false;
     if (!yRangesOverlap(tile.y, other.y)) return false;
-    return other.x + TILE_FOOTPRINT >= tile.x && other.x < tile.x;
+    return other.x + TILE_FOOTPRINT === tile.x;
   });
 }
 
-/** Tile on the right touches this tile's right edge (same layer, overlapping rows). */
+/** Immediate right neighbor on the same layer (shared vertical edge). */
 export function isBlockedOnRight(
   tile: LayoutPosition,
   others: LayoutPosition[],
@@ -84,10 +84,7 @@ export function isBlockedOnRight(
   return others.some((other) => {
     if (other.z !== tile.z) return false;
     if (!yRangesOverlap(tile.y, other.y)) return false;
-    return (
-      other.x < tile.x + TILE_FOOTPRINT + TILE_FOOTPRINT &&
-      other.x + TILE_FOOTPRINT > tile.x + TILE_FOOTPRINT
-    );
+    return other.x === tile.x + TILE_FOOTPRINT;
   });
 }
 

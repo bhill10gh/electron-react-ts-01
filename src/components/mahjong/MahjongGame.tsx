@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef, type MouseEvent } from "react";
 
 import { usePersistedPageState } from "../../store/usePersistedPageState";
 import {
@@ -129,7 +129,30 @@ const boardSize = (() => {
   return { maxX, maxY };
 })();
 
+function tileScreenRect(tile: LayoutPosition) {
+  return {
+    left: tile.x * HALF_W + tile.z * LAYER_DX,
+    top: tile.y * HALF_H - tile.z * LAYER_DY,
+    width: TILE_W,
+    height: TILE_H,
+  };
+}
+
+function rectsOverlapPoint(
+  rect: { left: number; top: number; width: number; height: number },
+  x: number,
+  y: number,
+): boolean {
+  return (
+    x >= rect.left &&
+    x < rect.left + rect.width &&
+    y >= rect.top &&
+    y < rect.top + rect.height
+  );
+}
+
 export default function MahjongGame() {
+  const boardRef = useRef<HTMLDivElement>(null);
   const [tiles, setTiles] = usePersistedPageState<Tile[]>("mahjong.tiles", []);
   const [selected, setSelected] = usePersistedPageState<number | null>(
     "mahjong.selected",
@@ -172,6 +195,16 @@ export default function MahjongGame() {
     }
     setUndoStack(undoStack.slice(0, -1));
   };
+
+  const tilesNeedRepair =
+    gameStarted &&
+    (tiles.length !== TURTLE_LAYOUT.length ||
+      tiles.some(
+        (tile, index) =>
+          tile.x !== TURTLE_LAYOUT[index].x ||
+          tile.y !== TURTLE_LAYOUT[index].y ||
+          tile.z !== TURTLE_LAYOUT[index].z,
+      ));
 
   const initializeGame = () => {
     const values = [
@@ -217,6 +250,31 @@ export default function MahjongGame() {
       .filter((tile) => !matched.includes(tile.id))
       .sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
   }, [tiles, matched]);
+
+  const findFreeTileAtBoardPoint = (boardX: number, boardY: number): Tile | null => {
+    const hits = sortedVisibleTiles
+      .filter((tile) => {
+        const rect = tileScreenRect(tile);
+        return rectsOverlapPoint(rect, boardX, boardY);
+      })
+      .sort((a, b) => b.z - a.z || b.y - a.y || b.x - a.x);
+
+    return hits.find((tile) => isFree(tile.id)) ?? null;
+  };
+
+  const handleBoardClick = (event: MouseEvent<HTMLDivElement>) => {
+    const board = boardRef.current;
+    if (!board) return;
+
+    const bounds = board.getBoundingClientRect();
+    const boardX = event.clientX - bounds.left;
+    const boardY = event.clientY - bounds.top;
+    const tile = findFreeTileAtBoardPoint(boardX, boardY);
+
+    if (tile) {
+      handleTileClick(tile);
+    }
+  };
 
   const handleTileClick = (tile: Tile) => {
     if (!isFree(tile.id)) return;
@@ -302,6 +360,30 @@ export default function MahjongGame() {
     setMessage("Tiles shuffled");
   };
 
+  if (tilesNeedRepair) {
+    return (
+      <div className="flex min-h-[500px] items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-900 to-green-950 p-6">
+        <div className="text-center">
+          <div className="mb-4 text-6xl">🀄</div>
+          <h1 className="mb-3 text-3xl font-bold text-white">
+            Mahjong Solitaire
+          </h1>
+          <p className="mb-6 max-w-md text-emerald-200">
+            Saved board data does not match the current turtle layout. Start a
+            new game to continue.
+          </p>
+          <button
+            type="button"
+            onClick={initializeGame}
+            className="rounded-xl bg-amber-400 px-8 py-3 font-bold text-emerald-950 shadow-lg transition hover:bg-amber-300"
+          >
+            Start New Game
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!gameStarted) {
     return (
       <div className="flex min-h-[500px] items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-900 to-green-950 p-6">
@@ -348,7 +430,10 @@ export default function MahjongGame() {
 
       <div className="overflow-x-auto rounded-xl bg-green-950/40 p-4">
         <div
-          className="relative mx-auto"
+          ref={boardRef}
+          role="presentation"
+          onClick={handleBoardClick}
+          className="relative mx-auto cursor-default"
           style={{
             width: boardSize.maxX * HALF_W + LAYER_DX * 5 + 24,
             height: boardSize.maxY * HALF_H + LAYER_DY * 5 + 24,
@@ -361,37 +446,36 @@ export default function MahjongGame() {
             const layerStyle = free
               ? FREE_LAYER_STYLES[layer]
               : BLOCKED_LAYER_STYLES[layer];
+            const rect = tileScreenRect(tile);
 
             return (
-              <button
+              <div
                 key={tile.id}
-                type="button"
-                onClick={() => free && handleTileClick(tile)}
+                role="button"
+                tabIndex={free ? 0 : -1}
                 aria-disabled={!free}
                 aria-label={`Tile ${tile.value}${free ? "" : " blocked"}`}
                 className={[
-                  "absolute flex items-center justify-center rounded-md border-2",
+                  "pointer-events-none absolute flex items-center justify-center rounded-md border-2",
                   "shadow-md transition-all",
                   layerStyle,
-                  free
-                    ? "cursor-pointer hover:-translate-y-0.5 hover:brightness-105"
-                    : "pointer-events-none cursor-default opacity-85",
+                  free ? "cursor-pointer" : "opacity-85",
                   isSelected
                     ? "z-[5000] -translate-y-1 border-blue-500 bg-blue-100 ring-4 ring-blue-400"
                     : "",
                 ].join(" ")}
                 style={{
-                  left: tile.x * HALF_W + tile.z * LAYER_DX,
-                  top: tile.y * HALF_H - tile.z * LAYER_DY,
-                  width: TILE_W,
-                  height: TILE_H,
-                  zIndex: tile.z * 1000 + tile.y * 10 + tile.x,
+                  left: rect.left,
+                  top: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  zIndex: tile.z * 1000 + tile.y * 10 + tile.x + (free ? 1 : 0),
                 }}
               >
                 <span className="pointer-events-none select-none text-[2.5rem] leading-none">
                   {tile.symbol}
                 </span>
-              </button>
+              </div>
             );
           })}
         </div>
