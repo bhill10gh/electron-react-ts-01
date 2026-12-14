@@ -42,6 +42,16 @@ export function shuffleDeck(deck: Card[]): Card[] {
   return shuffled;
 }
 
-export function dealCards(deck: Card[], count: number): Card[] {
-  return deck.splice(0, count);
+export type DealResult = {
+  dealt: Card[];
+  remaining: Card[];
+};
+
+/** Draw cards without mutating the input deck (safe for Redux-persisted state). */
+export function dealCards(deck: Card[], count: number): DealResult {
+  const safeCount = Math.max(0, Math.min(count, deck.length));
+  return {
+    dealt: deck.slice(0, safeCount),
+    remaining: deck.slice(safeCount),
+  };
 }

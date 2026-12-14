@@ -1,6 +1,6 @@
 //TexasHoldemPokerPage
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { usePersistedPageState } from "../store/usePersistedPageState";
 
 import {
@@ -75,6 +75,47 @@ const stageNames: Record<GameStage, string> = {
   showdown: "Showdown",
 };
 
+const COMMUNITY_BY_STAGE: Record<GameStage, number> = {
+  preflop: 0,
+  flop: 3,
+  turn: 4,
+  river: 5,
+  showdown: 5,
+};
+
+function isActiveHandStateValid(
+  gameStarted: boolean,
+  stage: GameStage,
+  players: Player[],
+  deck: Card[],
+  communityCards: Card[],
+): boolean {
+  if (!gameStarted || stage === "showdown") {
+    return true;
+  }
+
+  if (players.length !== initialPlayers.length) {
+    return false;
+  }
+
+  if (!players.every((player) => player.cards.length === 2)) {
+    return false;
+  }
+
+  const expectedBoard = COMMUNITY_BY_STAGE[stage];
+  if (communityCards.length !== expectedBoard) {
+    return false;
+  }
+
+  const expectedDeck =
+    52 - players.length * 2 - communityCards.length;
+  if (deck.length !== expectedDeck) {
+    return false;
+  }
+
+  return true;
+}
+
 export default function TexasHoldemPokerPage() {
   const [players, setPlayers] = usePersistedPageState<Player[]>(
     "texas-holdem.players",
@@ -100,10 +141,11 @@ export default function TexasHoldemPokerPage() {
     "Start a new game!",
   );
 
-  const [winnerHands, setWinnerHands] = usePersistedPageState<WinnerInfo[]>(
-    "texas-holdem.winnerHands",
-    [],
-  );
+  const [winnerHandsRaw, setWinnerHands] = usePersistedPageState<
+    WinnerInfo[] | null
+  >("texas-holdem.winnerHands", []);
+
+  const winnerHands = Array.isArray(winnerHandsRaw) ? winnerHandsRaw : [];
 
   const [gameStarted, setGameStarted] = usePersistedPageState(
     "texas-holdem.gameStarted",
@@ -115,7 +157,9 @@ export default function TexasHoldemPokerPage() {
     false,
   );
 
-  const humanPlayer = players[0];
+  const safePlayers =
+    players.length === initialPlayers.length ? players : initialPlayers;
+  const humanPlayer = safePlayers[0] ?? initialPlayers[0];
 
   const yourBestHand = useMemo(() => {
     if (!gameStarted || humanPlayer.folded || communityCards.length === 0) {
@@ -129,16 +173,21 @@ export default function TexasHoldemPokerPage() {
   // --------------------------------
 
   function startNewHand() {
-    const newDeck = createDeck();
+    let workingDeck = createDeck();
 
-    const newPlayers = players.map((player) => ({
-      ...player,
-      cards: dealCards(newDeck, 2),
-      bet: 0,
-      folded: false,
-    }));
+    const newPlayers = players.map((player) => {
+      const { dealt, remaining } = dealCards(workingDeck, 2);
+      workingDeck = remaining;
 
-    setDeck(newDeck);
+      return {
+        ...player,
+        cards: dealt,
+        bet: 0,
+        folded: false,
+      };
+    });
+
+    setDeck(workingDeck);
     setPlayers(newPlayers);
     setCommunityCards([]);
     setPot(0);
@@ -193,6 +242,15 @@ export default function TexasHoldemPokerPage() {
   // --------------------------------
   // Player action
   // --------------------------------
+
+  function dealCommunityCards(
+    currentDeck: Card[],
+    currentBoard: Card[],
+    count: number,
+  ): { deck: Card[]; board: Card[] } {
+    const { dealt, remaining } = dealCards(currentDeck, count);
+    return { deck: remaining, board: [...currentBoard, ...dealt] };
+  }
 
   function handleAction(action: PokerAction) {
     if (stage === "showdown") return;
@@ -259,30 +317,39 @@ export default function TexasHoldemPokerPage() {
       return;
     }
 
-    // Advance the game.
+    // You folded — reveal the board and go to showdown.
+    if (human.folded) {
+      const cardsNeeded = 5 - communityCards.length;
+      let nextDeck = deck;
+      let board = communityCards;
+
+      if (cardsNeeded > 0) {
+        const dealt = dealCommunityCards(deck, communityCards, cardsNeeded);
+        nextDeck = dealt.deck;
+        board = dealt.board;
+        setDeck(nextDeck);
+        setCommunityCards(board);
+      }
+
+      finishHand(updatedPlayers, board, newPot);
+      return;
+    }
+
+    // Advance one betting street.
     if (stage === "preflop") {
-      const flop = dealCards(deck, 3);
-
-      const newBoard = [...communityCards, ...flop];
-
-      setDeck([...deck]);
-      setCommunityCards(newBoard);
+      const { deck: nextDeck, board } = dealCommunityCards(deck, communityCards, 3);
+      setDeck(nextDeck);
+      setCommunityCards(board);
       setStage("flop");
     } else if (stage === "flop") {
-      const turn = dealCards(deck, 1);
-
-      const newBoard = [...communityCards, ...turn];
-
-      setDeck([...deck]);
-      setCommunityCards(newBoard);
+      const { deck: nextDeck, board } = dealCommunityCards(deck, communityCards, 1);
+      setDeck(nextDeck);
+      setCommunityCards(board);
       setStage("turn");
     } else if (stage === "turn") {
-      const river = dealCards(deck, 1);
-
-      const newBoard = [...communityCards, ...river];
-
-      setDeck([...deck]);
-      setCommunityCards(newBoard);
+      const { deck: nextDeck, board } = dealCommunityCards(deck, communityCards, 1);
+      setDeck(nextDeck);
+      setCommunityCards(board);
       setStage("river");
     } else if (stage === "river") {
       finishHand(updatedPlayers, communityCards, newPot);
@@ -309,7 +376,7 @@ export default function TexasHoldemPokerPage() {
       return [];
     }
 
-    return players
+    return safePlayers
       .filter((player) => !player.folded)
       .map((player) => ({
         name: player.name,
@@ -319,7 +386,17 @@ export default function TexasHoldemPokerPage() {
             ? describeBestHand(player.cards, communityCards)
             : null,
       }));
-  }, [stage, gameStarted, players, communityCards, winnerNameSet]);
+  }, [stage, gameStarted, safePlayers, communityCards, winnerNameSet]);
+
+  const handStateInvalid =
+    gameStarted &&
+    !isActiveHandStateValid(
+      gameStarted,
+      stage,
+      players,
+      deck,
+      communityCards,
+    );
 
   const showdownHandsByPlayer = useMemo(() => {
     const map: Record<string, { name: string; descr: string }> = {};
@@ -331,9 +408,63 @@ export default function TexasHoldemPokerPage() {
     return map;
   }, [unfoldedHandRanks]);
 
+  useEffect(() => {
+    if (
+      !gameStarted ||
+      stage === "showdown" ||
+      handStateInvalid ||
+      !humanPlayer.folded
+    ) {
+      return;
+    }
+
+    const activePlayers = players.filter((player) => !player.folded);
+
+    if (activePlayers.length === 1) {
+      finishHand(players, communityCards, pot);
+      return;
+    }
+
+    const cardsNeeded = 5 - communityCards.length;
+    let board = communityCards;
+
+    if (cardsNeeded > 0) {
+      const dealt = dealCommunityCards(deck, communityCards, cardsNeeded);
+      board = dealt.board;
+      setDeck(dealt.deck);
+      setCommunityCards(board);
+    }
+
+    finishHand(players, board, pot);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- resume once when fold was saved mid-hand
+  }, [gameStarted, stage, handStateInvalid, humanPlayer.folded]);
+
   // --------------------------------
   // Render
   // --------------------------------
+
+  if (handStateInvalid) {
+    return (
+      <div className="min-h-screen bg-gray-950 p-4 text-white md:p-8">
+        <div className="mx-auto max-w-lg text-center">
+          <h1 className="mb-4 text-3xl font-bold text-yellow-400">
+            Texas Hold&apos;em
+          </h1>
+          <p className="mb-6 text-gray-300">
+            Saved hand data is out of sync (often after an app update). Start a
+            new hand to continue.
+          </p>
+          <button
+            type="button"
+            onClick={startNewHand}
+            className="rounded-lg bg-green-600 px-8 py-3 font-bold hover:bg-green-700"
+          >
+            Start New Hand
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -380,7 +511,7 @@ export default function TexasHoldemPokerPage() {
         {/* Poker Table */}
 
         <PokerTable
-          players={players}
+          players={safePlayers}
           communityCards={communityCards}
           pot={pot}
           revealCards={stage === "showdown"}
@@ -392,8 +523,14 @@ export default function TexasHoldemPokerPage() {
         {/* Game Controls */}
 
         <div className="mt-8">
-          {stage !== "showdown" && gameStarted && (
+          {stage !== "showdown" && gameStarted && !humanPlayer.folded && (
             <PokerControls onAction={handleAction} />
+          )}
+
+          {stage !== "showdown" && gameStarted && humanPlayer.folded && (
+            <p className="text-center text-gray-400">
+              You folded — resolving the hand…
+            </p>
           )}
 
           {stage === "showdown" && gameStarted && (
