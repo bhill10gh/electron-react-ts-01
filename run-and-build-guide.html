@@ -6,15 +6,15 @@
   <title>SMART Desktop — Run &amp; Rebuild Guide</title>
   <style>
     :root {
-      --bg: #0f1419;
-      --surface: #1a2332;
-      --text: #e7ecf3;
-      --muted: #9aa8bc;
-      --accent: #3d9cf0;
-      --ok: #34d399;
-      --warn: #f59e0b;
-      --border: #2d3a4f;
-      --code-bg: #0d1117;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1c2430;
+      --muted: #5c6778;
+      --accent: #0b6bcb;
+      --ok: #1a7f4b;
+      --warn: #b45309;
+      --border: #d4dce6;
+      --code-bg: #eef1f6;
       --radius: 10px;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       line-height: 1.55;
@@ -53,8 +53,14 @@
       padding: 1.15rem 1.35rem;
       margin: 1rem 0;
     }
-    .card-warn { border-color: rgba(245, 158, 11, 0.45); }
-    .card-ok { border-color: rgba(52, 211, 153, 0.35); }
+    .card-warn {
+      border-color: #e8c468;
+      background: #fffbeb;
+    }
+    .card-ok {
+      border-color: #86d9ae;
+      background: #f0fdf6;
+    }
     pre, code {
       font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
       font-size: 0.88rem;
@@ -82,6 +88,7 @@
       vertical-align: top;
     }
     th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:hover td { background: rgba(11, 107, 203, 0.04); }
     .diagram {
       background: var(--code-bg);
       border: 1px solid var(--border);
