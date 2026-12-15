@@ -74,6 +74,11 @@ export function createHand(cards: Card[]): Hand {
   };
 }
 
+/** Pair split: matching rank (e.g. two 8s, two Kings). */
+export function isPair(cards: Card[]): boolean {
+  return cards.length === 2 && cards[0].rank === cards[1].rank;
+}
+
 export function drawCard(deck: Card[]) {
   const newDeck = [...deck];
   const card = newDeck.pop();

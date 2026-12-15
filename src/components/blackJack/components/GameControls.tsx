@@ -3,9 +3,11 @@ interface GameControlsProps {
   onHit: () => void;
   onStand: () => void;
   onDouble: () => void;
+  onSplit: () => void;
   onNewGame: () => void;
   onNewRound: () => void;
   canDouble: boolean;
+  canSplit: boolean;
 }
 
 export default function GameControls({
@@ -13,9 +15,11 @@ export default function GameControls({
   onHit,
   onStand,
   onDouble,
+  onSplit,
   onNewGame,
   onNewRound,
   canDouble,
+  canSplit,
 }: GameControlsProps) {
   const playing = status === "playing";
 
@@ -42,6 +46,14 @@ export default function GameControls({
             className={`${buttonStyle} bg-orange-600`}
           >
             Double Down
+          </button>
+
+          <button
+            onClick={onSplit}
+            disabled={!canSplit}
+            className={`${buttonStyle} bg-purple-600`}
+          >
+            Split
           </button>
         </>
       ) : status === "betting" ? (
